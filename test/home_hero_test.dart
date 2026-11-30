@@ -79,6 +79,61 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('home hero keeps the same image area outside Admin mode', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Widget buildHero({required bool editMode}) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: WelcomeHero(
+            config: HomePageConfig.fromMap({'heroTitle': _title}),
+            user: null,
+            weatherService: WeatherService(
+              client: MockClient((_) async => http.Response('', 503)),
+              cache: _Cache(),
+            ),
+            onSearch: () {},
+            editMode: editMode,
+            onEditHero: () {},
+            onEditVisual: () {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(buildHero(editMode: false));
+    await tester.pumpAndSettle();
+    final publicHeroHeight = tester.getSize(find.byType(WelcomeHero)).height;
+    expect(
+      tester
+          .widget<Visibility>(
+            find.byKey(const ValueKey('home-hero-edit-controls')),
+          )
+          .visible,
+      isFalse,
+    );
+
+    await tester.pumpWidget(buildHero(editMode: true));
+    await tester.pumpAndSettle();
+    final adminHeroHeight = tester.getSize(find.byType(WelcomeHero)).height;
+    expect(
+      tester
+          .widget<Visibility>(
+            find.byKey(const ValueKey('home-hero-edit-controls')),
+          )
+          .visible,
+      isTrue,
+    );
+    expect(find.text('Textos'), findsOneWidget);
+    expect(find.text('Visual'), findsOneWidget);
+    expect(publicHeroHeight, adminHeroHeight);
+  });
+
   testWidgets('hero editing actions remain usable with enlarged text', (
     tester,
   ) async {

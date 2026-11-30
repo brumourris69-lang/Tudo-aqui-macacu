@@ -78,6 +78,40 @@ void main() {
     expect(sharedText, isNot(contains('example.com/mapa')));
   });
 
+  testWidgets('ficha turística troca fotos por setas e gesto lateral', (
+    tester,
+  ) async {
+    final spot = TouristSpot.fromData('local-fotos', {
+      'title': 'Local com galeria',
+      'imageUrl': 'https://example.test/foto-1.jpg',
+      'galleryUrls': [
+        'https://example.test/foto-2.jpg',
+        'https://example.test/foto-3.jpg',
+      ],
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(home: TouristSpotDetailView(spot: spot)),
+    );
+
+    expect(find.text('1 / 3'), findsOneWidget);
+    await tester.fling(
+      find.byKey(const ValueKey('tourism-photo-carousel')),
+      const Offset(-500, 0),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Próxima foto'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Foto anterior'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+  });
+
   testWidgets('mapa inválido usa busca segura pelo nome do local', (
     tester,
   ) async {

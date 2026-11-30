@@ -36,6 +36,7 @@ import 'core/media/single_image_selector.dart';
 import 'core/media/media_upload_service.dart';
 import 'core/media/image_upload_button.dart';
 import 'features/home/widgets/home_tourism_carousel.dart';
+import 'features/home/widgets/explore_glass_intro.dart';
 import 'features/home/widgets/home_favorites_section.dart';
 import 'features/home/widgets/home_weather_chip.dart';
 import 'features/home/widgets/home_agenda_card.dart';
@@ -2946,12 +2947,7 @@ class _HomeViewState extends State<HomeView> {
           title: page.titleFor(section),
           description: page.descriptionFor(section),
           imageUrl: page.imageUrlFor(section),
-          leading: page.iconFor(section) == null
-              ? null
-              : App3DIcon(
-                  icon: AppIcon.fromLegacyIndex(page.iconFor(section)!),
-                  size: 38,
-                ),
+          logoUrl: page.logoUrl,
           onCategoryTap: (category) => Navigator.push(
             context,
             MaterialPageRoute(
@@ -3352,7 +3348,7 @@ class WelcomeHero extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
       ),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 58),
         decoration: background == 'image'
             ? BoxDecoration(
                 gradient: LinearGradient(
@@ -3576,25 +3572,32 @@ class WelcomeHero extends StatelessWidget {
                     ? 'Buscar comércios, serviços e mais'
                     : config.searchPlaceholder,
               ),
-            if (editMode) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  HomeEditChip(
-                    icon: Icons.text_fields_rounded,
-                    label: 'Textos',
-                    onTap: onEditHero,
-                  ),
-                  HomeEditChip(
-                    icon: Icons.wallpaper_rounded,
-                    label: 'Visual',
-                    onTap: onEditVisual,
-                  ),
-                ],
+            Visibility(
+              key: const ValueKey('home-hero-edit-controls'),
+              visible: editMode,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    HomeEditChip(
+                      icon: Icons.text_fields_rounded,
+                      label: 'Textos',
+                      onTap: onEditHero,
+                    ),
+                    HomeEditChip(
+                      icon: Icons.wallpaper_rounded,
+                      label: 'Visual',
+                      onTap: onEditVisual,
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -4656,6 +4659,7 @@ class CategoryTile extends StatelessWidget {
     this.editMode = false,
     this.categoryVisible = true,
     this.onEdit,
+    this.glassStyle = false,
   });
   final Category category;
   final VoidCallback onTap;
@@ -4663,6 +4667,7 @@ class CategoryTile extends StatelessWidget {
   final String? displayLabel;
   final String imageUrl;
   final bool editMode, categoryVisible;
+  final bool glassStyle;
   final VoidCallback? onEdit;
   @override
   Widget build(BuildContext context) {
@@ -4681,89 +4686,162 @@ class CategoryTile extends StatelessWidget {
           width: grid ? null : 82,
           child: Material(
             color: Colors.white,
-            elevation: 1,
+            elevation: glassStyle ? .5 : 1,
             clipBehavior: Clip.antiAlias,
-            shadowColor: AppColors.ocean.withValues(alpha: .08),
+            shadowColor: AppColors.ocean.withValues(
+              alpha: glassStyle ? .12 : .08,
+            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadii.card),
-              side: BorderSide(color: AppColors.ocean.withValues(alpha: .07)),
+              side: BorderSide(
+                color: glassStyle
+                    ? Colors.white.withValues(alpha: .96)
+                    : AppColors.ocean.withValues(alpha: .07),
+                width: glassStyle ? 1.2 : 1,
+              ),
             ),
             child: InkWell(
               onTap: onTap,
               borderRadius: BorderRadius.circular(AppRadii.card),
-              child: Stack(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(7, 8, 7, grid ? 6 : 7),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: grid ? artworkExtent : 51,
-                          height: grid ? artworkExtent : 51,
-                          decoration: BoxDecoration(
-                            color: AppColors.skyTint,
-                            borderRadius: BorderRadius.circular(17),
-                          ),
-                          child: Center(
-                            child: _artwork(grid ? artworkImageExtent : 46),
+              child: Ink(
+                decoration: glassStyle
+                    ? BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withValues(alpha: .94),
+                            AppColors.skyTint.withValues(alpha: .72),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(AppRadii.card),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: .82),
+                        ),
+                      )
+                    : null,
+                child: Stack(
+                  children: [
+                    if (glassStyle)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: 32,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.white.withValues(alpha: .48),
+                                  Colors.white.withValues(alpha: 0),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 5),
-                        if (!grid &&
-                            (displayLabel ?? category.name) == 'Profissionais')
-                          SizedBox(
-                            height: 24,
+                      ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(7, 8, 7, grid ? 6 : 7),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: grid ? artworkExtent : 51,
+                            height: grid ? artworkExtent : 51,
+                            decoration: glassStyle
+                                ? BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Colors.white.withValues(alpha: .98),
+                                        AppColors.skyTint.withValues(alpha: .9),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(17),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: .98,
+                                      ),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.ocean.withValues(
+                                          alpha: .08,
+                                        ),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  )
+                                : BoxDecoration(
+                                    color: AppColors.skyTint,
+                                    borderRadius: BorderRadius.circular(17),
+                                  ),
                             child: Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  displayLabel ?? category.name,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.1,
-                                    color: ink,
+                              child: _artwork(grid ? artworkImageExtent : 46),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          if (!grid &&
+                              (displayLabel ?? category.name) ==
+                                  'Profissionais')
+                            SizedBox(
+                              height: 24,
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    displayLabel ?? category.name,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.1,
+                                      color: ink,
+                                    ),
                                   ),
                                 ),
                               ),
+                            )
+                          else
+                            Text(
+                              displayLabel ?? category.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1.1,
+                                color: ink,
+                              ),
                             ),
-                          )
-                        else
-                          Text(
-                            displayLabel ?? category.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              height: 1.1,
-                              color: ink,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (editMode && onEdit != null)
-                    Positioned(
-                      right: 2,
-                      top: 2,
-                      child: IconButton.filledTonal(
-                        key: ValueKey('edit-home-shortcut-${category.name}'),
-                        tooltip: 'Editar atalho ${category.name}',
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 30,
-                          height: 30,
-                        ),
-                        onPressed: onEdit,
-                        icon: const Icon(Icons.edit_rounded, size: 15),
+                        ],
                       ),
                     ),
-                ],
+                    if (editMode && onEdit != null)
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: IconButton.filledTonal(
+                          key: ValueKey('edit-home-shortcut-${category.name}'),
+                          tooltip: 'Editar atalho ${category.name}',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 30,
+                            height: 30,
+                          ),
+                          onPressed: onEdit,
+                          icon: const Icon(Icons.edit_rounded, size: 15),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -4895,11 +4973,13 @@ class HomeCategoryGrid extends StatelessWidget {
     required this.categories,
     this.onCategoryTap,
     this.categoryLabelBuilder,
+    this.glassStyle = false,
   });
 
   final List<Category> categories;
   final ValueChanged<Category>? onCategoryTap;
   final String Function(Category)? categoryLabelBuilder;
+  final bool glassStyle;
 
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
@@ -4910,8 +4990,17 @@ class HomeCategoryGrid extends StatelessWidget {
         (category) => category?.name == 'Onde comer?',
         orElse: () => null,
       );
+      final featuredLeftCategory = categories.cast<Category?>().firstWhere(
+        (category) => category?.name == 'Água e Gás',
+        orElse: () => null,
+      );
       final gridCategories = categories
-          .where((category) => category.name != featuredCategory?.name)
+          .where(
+            (category) =>
+                category.name != featuredCategory?.name &&
+                (featuredCategory == null ||
+                    category.name != featuredLeftCategory?.name),
+          )
           .toList(growable: false);
       final horizontalPadding = 40.0;
       final totalSpacing = 10.0 * (columns - 1);
@@ -4927,26 +5016,34 @@ class HomeCategoryGrid extends StatelessWidget {
                 ? .85
                 : 1.05
           : .78;
+      Widget featuredTile(Category category) => SizedBox(
+        width: cellWidth,
+        height: cellWidth / tileAspectRatio,
+        child: CategoryTile(
+          category: category,
+          displayLabel:
+              categoryLabelBuilder?.call(category) ??
+              _homeCategoryLabel(category),
+          grid: true,
+          glassStyle: glassStyle,
+          onTap: () => onCategoryTap?.call(category),
+        ),
+      );
       return SliverMainAxisGroup(
         slivers: [
           if (featuredCategory != null)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
               sliver: SliverToBoxAdapter(
-                child: Center(
-                  child: SizedBox(
-                    width: cellWidth,
-                    height: cellWidth / tileAspectRatio,
-                    child: CategoryTile(
-                      category: featuredCategory,
-                      displayLabel:
-                          categoryLabelBuilder?.call(featuredCategory) ??
-                          _homeCategoryLabel(featuredCategory),
-                      grid: true,
-                      onTap: () => onCategoryTap?.call(featuredCategory),
-                    ),
-                  ),
-                ),
+                child: featuredLeftCategory == null
+                    ? Center(child: featuredTile(featuredCategory))
+                    : Row(
+                        children: [
+                          featuredTile(featuredLeftCategory),
+                          const SizedBox(width: 10),
+                          featuredTile(featuredCategory),
+                        ],
+                      ),
               ),
             ),
           SliverPadding(
@@ -4965,6 +5062,7 @@ class HomeCategoryGrid extends StatelessWidget {
                       categoryLabelBuilder?.call(category) ??
                       _homeCategoryLabel(category),
                   grid: true,
+                  glassStyle: glassStyle,
                   onTap: () => onCategoryTap?.call(category),
                 );
               }, childCount: gridCategories.length),
@@ -5243,6 +5341,12 @@ class AppIcon {
     label: 'Táxis e Motoristas',
     legacyIndex: 10,
   );
+  static const aguaGas = AppIcon(
+    key: 'agua_gas',
+    assetName: '42_agua_gas_3d.png',
+    label: 'Água e Gás',
+    legacyIndex: 0,
+  );
 
   static const all = <AppIcon>[
     comercio,
@@ -5286,6 +5390,7 @@ class AppIcon {
     assistencias,
     servicosUteis,
     taxis,
+    aguaGas,
   ];
 
   static const legacy = <AppIcon>[
@@ -6267,27 +6372,14 @@ class ExploreView extends StatelessWidget {
               ),
           ],
         ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
-            child: Text(
-              'Encontre tudo em um só lugar',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
         const SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              'Compre de quem é daqui. Escolha uma categoria para começar.',
-              style: TextStyle(color: muted),
-            ),
+            padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: ExploreGlassIntro(),
           ),
         ),
         HomeCategoryGrid(
+          glassStyle: true,
           categoryLabelBuilder: _exploreCategoryLabel,
           categories: exploreCatalog
               .where(
@@ -20426,6 +20518,31 @@ class TouristSpotCard extends StatelessWidget {
   );
 }
 
+class _TourismPhotoArrow extends StatelessWidget {
+  const _TourismPhotoArrow({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: ink.withValues(alpha: .58),
+    shape: const CircleBorder(),
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      color: Colors.white,
+      icon: Icon(icon, size: 30),
+    ),
+  );
+}
+
 class TouristSpotDetailView extends StatefulWidget {
   const TouristSpotDetailView({
     super.key,
@@ -20451,8 +20568,25 @@ class TouristSpotDetailView extends StatefulWidget {
 }
 
 class _TouristSpotDetailViewState extends State<TouristSpotDetailView> {
+  final PageController _photoController = PageController();
   int photo = 0;
   bool localSaved = false;
+
+  void _changePhoto(int delta, int imageCount) {
+    if (imageCount < 2 || !_photoController.hasClients) return;
+    final next = (photo + delta + imageCount) % imageCount;
+    _photoController.animateToPage(
+      next,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _photoController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20505,6 +20639,8 @@ class _TouristSpotDetailViewState extends State<TouristSpotDetailView> {
                     const TourismPlaceholder()
                   else
                     PageView.builder(
+                      key: const ValueKey('tourism-photo-carousel'),
+                      controller: _photoController,
                       itemCount: images.length,
                       onPageChanged: (value) => setState(() => photo = value),
                       itemBuilder: (_, index) => Image.network(
@@ -20517,18 +20653,75 @@ class _TouristSpotDetailViewState extends State<TouristSpotDetailView> {
                             : const TourismPlaceholder(),
                       ),
                     ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.transparent,
-                          ink.withValues(alpha: .62),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            ink.withValues(alpha: .62),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
                       ),
                     ),
                   ),
+                  if (images.length > 1) ...[
+                    Positioned(
+                      left: 12,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: _TourismPhotoArrow(
+                          key: const ValueKey('tourism-photo-previous'),
+                          tooltip: 'Foto anterior',
+                          icon: Icons.chevron_left_rounded,
+                          onPressed: () => _changePhoto(-1, images.length),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 12,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: _TourismPhotoArrow(
+                          key: const ValueKey('tourism-photo-next'),
+                          tooltip: 'Próxima foto',
+                          icon: Icons.chevron_right_rounded,
+                          onPressed: () => _changePhoto(1, images.length),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 17,
+                      child: IgnorePointer(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List<Widget>.generate(
+                            images.length,
+                            (index) => AnimatedContainer(
+                              key: ValueKey('tourism-photo-dot-$index'),
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              width: photo == index ? 16 : 6,
+                              height: 6,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(
+                                  alpha: photo == index ? 1 : .58,
+                                ),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (images.isNotEmpty)
                     Positioned(
                       right: 16,
@@ -22630,6 +22823,14 @@ const catalog = [
     'Emergências',
     'Informações locais',
   ], iconKey: 'servicos_uteis'),
+  Category('Água e Gás', 0, [
+    'Água mineral',
+    'Galões de água',
+    'Distribuidoras de água',
+    'Gás de cozinha',
+    'Revenda de gás',
+    'Entrega de água e gás',
+  ], iconKey: 'agua_gas'),
   Category('Tecnologia', 18, [
     'Informática',
     'Assistência técnica',
@@ -22748,6 +22949,7 @@ List<Category> get exploreCatalog {
     'Hotéis e Pousadas',
     'Promoções',
     'Serviços úteis',
+    'Água e Gás',
     'Tecnologia',
   ];
   final categories = catalog

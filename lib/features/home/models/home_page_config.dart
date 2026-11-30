@@ -205,7 +205,7 @@ class HomePageConfig {
     'resources': 'Cupons em Macacu',
     'jobs': 'Novos por aqui',
     'events': 'O que tá rolando',
-    'tourism': 'Explore Macacu',
+    'tourism': 'Explorar Macacu',
   };
 }
 

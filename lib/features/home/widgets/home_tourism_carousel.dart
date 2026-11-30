@@ -1,13 +1,14 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../tourism/models/tourism_config.dart';
 import '../../tourism/widgets/tourism_cover.dart';
 
 /// A Home showcase of the existing Tourism configuration, without its own data.
-class HomeTourismCarousel extends StatelessWidget {
+class HomeTourismCarousel extends StatefulWidget {
   const HomeTourismCarousel({
     super.key,
     required this.config,
@@ -15,7 +16,7 @@ class HomeTourismCarousel extends StatelessWidget {
     this.title = 'Explorar Macacu',
     this.description = '',
     this.imageUrl = '',
-    this.leading,
+    this.logoUrl = '',
   });
 
   final TourismConfig config;
@@ -23,18 +24,57 @@ class HomeTourismCarousel extends StatelessWidget {
   final String title;
   final String description;
   final String imageUrl;
-  final Widget? leading;
+  final String logoUrl;
+
+  @override
+  State<HomeTourismCarousel> createState() => _HomeTourismCarouselState();
+}
+
+class _HomeTourismCarouselState extends State<HomeTourismCarousel> {
+  final _scrollController = ScrollController();
+  final ValueNotifier<int> _activeCategory = ValueNotifier(0);
+  double _cardExtent = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_updateActiveCategory);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_updateActiveCategory)
+      ..dispose();
+    _activeCategory.dispose();
+    super.dispose();
+  }
+
+  void _updateActiveCategory() {
+    if (!_scrollController.hasClients || _cardExtent <= 0) return;
+    final categoryCount = widget.config.categories
+        .where((category) => category.active)
+        .length;
+    if (categoryCount == 0) return;
+    final index = (_scrollController.offset / _cardExtent).round().clamp(
+      0,
+      categoryCount - 1,
+    );
+    if (_activeCategory.value != index) _activeCategory.value = index;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final categories = config.categories.where((category) => category.active);
+    final categories = widget.config.categories
+        .where((category) => category.active)
+        .toList(growable: false);
     if (categories.isEmpty) return const SizedBox.shrink();
-    final sectionTitle = title.trim().isEmpty
+    final sectionTitle = widget.title.trim().isEmpty
         ? 'Explorar Macacu'
-        : title.trim();
-    final sectionDescription = description.trim().isEmpty
+        : widget.title.trim();
+    final sectionDescription = widget.description.trim().isEmpty
         ? 'Descubra lugares especiais da cidade'
-        : description.trim();
+        : widget.description.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -43,8 +83,8 @@ class HomeTourismCarousel extends StatelessWidget {
           child: _ExploreGlassHeader(
             title: sectionTitle,
             description: sectionDescription,
-            imageUrl: imageUrl,
-            leading: leading,
+            imageUrl: widget.imageUrl,
+            logoUrl: widget.logoUrl,
           ),
         ),
         LayoutBuilder(
@@ -53,35 +93,109 @@ class HomeTourismCarousel extends StatelessWidget {
               200.0,
               320.0,
             );
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final category in categories)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        right: category == categories.last ? 0 : 12,
-                      ),
-                      child: SizedBox(
-                        width: width,
-                        child: TourismCover(
-                          key: ValueKey(category.key),
-                          title: category.name,
-                          imageUrl: category.imageUrl,
-                          showIcon: false,
-                          showAccent: false,
-                          fallbackAsset: tourismCategoryFallbackAsset(
-                            category.key,
+            _cardExtent = width + 12;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  controller: _scrollController,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var index = 0; index < categories.length; index++)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            right: index == categories.length - 1 ? 0 : 12,
                           ),
-                          compact: true,
-                          onTap: () => onCategoryTap(category),
+                          child: SizedBox(
+                            width: width,
+                            child: ValueListenableBuilder<int>(
+                              valueListenable: _activeCategory,
+                              builder: (context, activeIndex, _) {
+                                final visibleIndex = activeIndex.clamp(
+                                  0,
+                                  categories.length - 1,
+                                );
+                                final isActive = index == visibleIndex;
+                                return AnimatedScale(
+                                  scale: isActive ? 1 : .985,
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 180),
+                                  curve: Curves.easeOutCubic,
+                                  child: TourismCover(
+                                    key: ValueKey(categories[index].key),
+                                    title: categories[index].name,
+                                    imageUrl: categories[index].imageUrl,
+                                    showIcon: false,
+                                    showAccent: false,
+                                    fallbackAsset: tourismCategoryFallbackAsset(
+                                      categories[index].key,
+                                    ),
+                                    compact: true,
+                                    onTap: () =>
+                                        widget.onCategoryTap(categories[index]),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
                         ),
-                      ),
+                    ],
+                  ),
+                ),
+                if (categories.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _activeCategory,
+                      builder: (context, activeIndex, _) {
+                        final visibleIndex = activeIndex.clamp(
+                          0,
+                          categories.length - 1,
+                        );
+                        return Semantics(
+                          container: true,
+                          label:
+                              'Carrossel de categorias, item ${visibleIndex + 1} de ${categories.length}',
+                          child: ExcludeSemantics(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (
+                                  var index = 0;
+                                  index < categories.length;
+                                  index++
+                                )
+                                  AnimatedContainer(
+                                    duration:
+                                        MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutCubic,
+                                    width: index == visibleIndex ? 18 : 6,
+                                    height: 6,
+                                    margin: const EdgeInsets.only(right: 5),
+                                    decoration: BoxDecoration(
+                                      color: index == visibleIndex
+                                          ? AppColors.orange
+                                          : AppColors.ocean.withValues(
+                                              alpha: .22,
+                                            ),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                ],
-              ),
+                  ),
+              ],
             );
           },
         ),
@@ -95,133 +209,92 @@ class _ExploreGlassHeader extends StatelessWidget {
     required this.title,
     required this.description,
     required this.imageUrl,
-    required this.leading,
+    required this.logoUrl,
   });
 
   final String title;
   final String description;
   final String imageUrl;
-  final Widget? leading;
+  final String logoUrl;
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = imageUrl.trim().isNotEmpty;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: .82),
-                Colors.white.withValues(alpha: .56),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(AppRadii.card),
-            border: Border.all(color: Colors.white.withValues(alpha: .92)),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.ocean.withValues(alpha: .08),
-                blurRadius: 18,
-                offset: const Offset(0, 7),
-              ),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 62),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w900,
-                        height: 1.12,
-                        letterSpacing: -.25,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      description,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: .95),
-                        AppColors.skyTint.withValues(alpha: .86),
-                      ],
-                    ),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: .95),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.sky.withValues(alpha: .12),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: hasImage
-                      ? ClipOval(
-                          child: Image.network(
-                            imageUrl,
-                            width: 48,
-                            height: 48,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                leading ?? _iconFallback(),
-                          ),
-                        )
-                      : leading ?? _iconFallback(),
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Icon(
-                  Icons.explore_rounded,
-                  color: AppColors.sky.withValues(alpha: .88),
-                  size: 21,
-                ),
-              ),
-            ],
+    final coverUrl = imageUrl.trim();
+    if (coverUrl.isEmpty && title.trim() == 'Explorar Macacu') {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        child: Semantics(
+          image: true,
+          label: 'Tudo Aqui Macacu. Explorar Macacu. A cidade na sua mão.',
+          child: Image.asset(
+            'assets/images/explore-macacu-cover-v2.png',
+            key: const ValueKey('explore-macacu-cover-art'),
+            width: double.infinity,
+            fit: BoxFit.cover,
           ),
         ),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      child: Stack(
+        children: [
+          if (coverUrl.isNotEmpty)
+            Positioned.fill(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: Image.network(
+                  coverUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.expand(),
+                ),
+              ),
+            ),
+          BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: .88),
+                    AppColors.skyTint.withValues(alpha: .66),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(color: Colors.white.withValues(alpha: .94)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.ocean.withValues(alpha: .10),
+                    blurRadius: 20,
+                    offset: const Offset(0, 7),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppBrand(logoUrl: logoUrl, compact: true),
+                  const SizedBox(height: 8),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.orange,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(description, textAlign: TextAlign.center),
+                  Text(tudoAquiAppSlogan, textAlign: TextAlign.center),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
-
-  Widget _iconFallback() =>
-      const Icon(Icons.explore_rounded, color: AppColors.ocean, size: 25);
 }

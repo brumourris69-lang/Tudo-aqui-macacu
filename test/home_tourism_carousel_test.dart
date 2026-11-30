@@ -35,7 +35,16 @@ void main() {
     expect(cards.first.imageUrl, 'https://example.com/trilha.jpg');
     expect(cards.every((card) => !card.showIcon), isTrue);
     expect(find.text('Cachoeiras, poços e lagoas'), findsNothing);
-    expect(find.text('Explorar Macacu'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('explore-macacu-cover-art')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Tudo Aqui Macacu. Explorar Macacu. A cidade na sua mão.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Explorar agora'), findsNothing);
     expect(find.text('Explore por categoria'), findsNothing);
     await tester.tap(find.text('Trilhas locais'));
@@ -81,6 +90,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('progress indicator follows horizontal category scrolling', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HomeTourismCarousel(
+            config: TourismConfig.fromMap({}),
+            onCategoryTap: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.bySemanticsLabel('Carrossel de categorias, item 1 de 4'),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widgetList<AnimatedScale>(find.byType(AnimatedScale)).first.scale,
+      1,
+    );
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(-280, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Carrossel de categorias, item 2 de 4'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widgetList<AnimatedScale>(find.byType(AnimatedScale))
+          .elementAt(1)
+          .scale,
+      1,
+    );
   });
 
   testWidgets('no active categories leaves no empty section', (tester) async {

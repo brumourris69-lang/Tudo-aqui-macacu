@@ -1,7 +1,7 @@
 name: tudo_aqui_macacu
 description: Plataforma local de comércios, serviços e oportunidades de Cachoeiras de Macacu.
 publish_to: none
-version: 1.0.1+19
+version: 1.0.2+20
 
 environment:
   sdk: ^3.8.0
@@ -57,6 +57,7 @@ flutter:
     - assets/images/home-tourism-roteiros.png
     - assets/images/home-tourism-guides-v2.jpg
     - assets/images/home-tourism-history-v2.jpg
+    - assets/images/explore-macacu-cover-v2.png
     - assets/images/category-icons-3d.png
     - assets/images/icons/
     - assets/images/spark-local-gallery/

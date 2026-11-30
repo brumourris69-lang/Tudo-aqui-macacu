@@ -43,9 +43,9 @@ void main() {
   });
 
   test('sistema de icones possui identificadores e arquivos unicos', () {
-    expect(AppIcon.all, hasLength(41));
-    expect(AppIcon.all.map((icon) => icon.key).toSet(), hasLength(41));
-    expect(AppIcon.all.map((icon) => icon.assetName).toSet(), hasLength(41));
+    expect(AppIcon.all, hasLength(42));
+    expect(AppIcon.all.map((icon) => icon.key).toSet(), hasLength(42));
+    expect(AppIcon.all.map((icon) => icon.assetName).toSet(), hasLength(42));
   });
 
   test('cada categoria do Explorar possui um ícone próprio e distinto', () {
@@ -69,6 +69,7 @@ void main() {
     );
     expect(AppIcon.fromCategory('Assistências'), AppIcon.assistencias);
     expect(AppIcon.fromCategory('Táxis e Motoristas'), AppIcon.taxis);
+    expect(AppIcon.fromCategory('Água e Gás'), AppIcon.aguaGas);
   });
 
   test(
@@ -133,6 +134,11 @@ void main() {
 
   test('sistema de icones mapeia categoria e utilidade semanticamente', () {
     expect(AppIcon.fromCategory('Onde comer?'), AppIcon.ondeComer);
+    final waterGas = catalog.singleWhere(
+      (category) => category.name == 'Água e Gás',
+    );
+    expect(exploreCatalog, contains(waterGas));
+    expect(homeCatalog, isNot(contains(waterGas)));
     expect(AppIcon.fromCategory('Beleza'), AppIcon.beleza);
     expect(AppIcon.fromUtilityKey('onibus'), AppIcon.onibus);
     expect(AppIcon.fromUtilityKey('coleta_lixo'), AppIcon.coletaLixo);
