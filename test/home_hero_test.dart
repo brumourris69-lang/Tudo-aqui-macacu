@@ -109,25 +109,16 @@ void main() {
     await tester.pumpWidget(buildHero(editMode: false));
     await tester.pumpAndSettle();
     final publicHeroHeight = tester.getSize(find.byType(WelcomeHero)).height;
-    expect(
-      tester
-          .widget<Visibility>(
-            find.byKey(const ValueKey('home-hero-edit-controls')),
-          )
-          .visible,
-      isFalse,
-    );
+    expect(find.byKey(const ValueKey('home-hero-edit-controls')), findsNothing);
+    expect(find.text('Textos'), findsNothing);
+    expect(find.text('Visual'), findsNothing);
 
     await tester.pumpWidget(buildHero(editMode: true));
     await tester.pumpAndSettle();
     final adminHeroHeight = tester.getSize(find.byType(WelcomeHero)).height;
     expect(
-      tester
-          .widget<Visibility>(
-            find.byKey(const ValueKey('home-hero-edit-controls')),
-          )
-          .visible,
-      isTrue,
+      find.byKey(const ValueKey('home-hero-edit-controls')),
+      findsOneWidget,
     );
     expect(find.text('Textos'), findsOneWidget);
     expect(find.text('Visual'), findsOneWidget);

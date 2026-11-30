@@ -3572,27 +3572,28 @@ class WelcomeHero extends StatelessWidget {
                     ? 'Buscar comércios, serviços e mais'
                     : config.searchPlaceholder,
               ),
-            if (editMode)
-              Padding(
-                key: const ValueKey('home-hero-edit-controls'),
-                padding: const EdgeInsets.only(top: 10),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    HomeEditChip(
-                      icon: Icons.text_fields_rounded,
-                      label: 'Textos',
-                      onTap: onEditHero,
-                    ),
-                    HomeEditChip(
-                      icon: Icons.wallpaper_rounded,
-                      label: 'Visual',
-                      onTap: onEditVisual,
-                    ),
-                  ],
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: editMode
+                  ? Wrap(
+                      key: const ValueKey('home-hero-edit-controls'),
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        HomeEditChip(
+                          icon: Icons.text_fields_rounded,
+                          label: 'Textos',
+                          onTap: onEditHero,
+                        ),
+                        HomeEditChip(
+                          icon: Icons.wallpaper_rounded,
+                          label: 'Visual',
+                          onTap: onEditVisual,
+                        ),
+                      ],
+                    )
+                  : const SizedBox(height: 40),
+            ),
           ],
         ),
       ),
